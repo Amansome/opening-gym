@@ -374,7 +374,9 @@ async function mine(eng, key, c, extra) {
     groups.get(k).push(p);
   }
   const rank = (a, b) => (a.via ? 1 : 0) - (b.via ? 1 : 0) || b.level - a.level || b.gain - a.gain || a.id.localeCompare(b.id);
-  const kept = [...groups.values()].flatMap((g) => g.sort(rank).slice(0, MAX_SAME));
+  // Rejected by a deeper check (depth 19): a second move wins about as much, so the solution is not unique.
+  const REJECTED = new Set(["p-a7593dc1"]);
+  const kept = [...groups.values()].flatMap((g) => g.filter((p) => !REJECTED.has(p.id)).sort(rank).slice(0, MAX_SAME));
   console.log(`dedupe: kept ${kept.length} of ${results.size} (at most ${MAX_SAME} per course and solution)`);
   const puzzles = kept.sort((a, b) => a.id.localeCompare(b.id));
   const out = { version: 1, depth: DEPTH, generated: new Date().toISOString().slice(0, 10), puzzles };
