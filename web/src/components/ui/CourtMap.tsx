@@ -45,7 +45,7 @@ export interface CourtMapProps {
  */
 export function CourtMap({ course, mode = "learn", variant = "full", onPick, currentLineId }: CourtMapProps) {
   const progress = useCourseProgress(course);
-  const listRef = useRef<HTMLOListElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
   const picker = variant === "picker";
 
   const lanes = useMemo(() => {
@@ -69,6 +69,23 @@ export function CourtMap({ course, mode = "learn", variant = "full", onPick, cur
     }
   }, [currentLineId, lanes]);
 
+  // Long courses group their lines in chapters: only the one you are working in starts open.
+  const chapters = useMemo(() => {
+    const groups: { name?: string; lanes: typeof lanes }[] = [];
+    for (const lane of lanes) {
+      const last = groups[groups.length - 1];
+      if (last && last.name === lane.line.chapter) last.lanes.push(lane);
+      else groups.push({ name: lane.line.chapter, lanes: [lane] });
+    }
+    return groups;
+  }, [lanes]);
+  const openChapter = Math.max(
+    0,
+    currentLineId
+      ? chapters.findIndex((g) => g.lanes.some((l) => l.line.id === currentLineId))
+      : chapters.findIndex((g) => g.lanes.some((l) => l.status === "new" || l.status === "due")),
+  );
+
   const maxPlies = Math.max(1, ...course.lines.map((l) => l.plies));
   const trainable = course.lines.filter((l) => l.kind !== "warning").length;
   const learnedCount = progress?.learnedCount ?? 0;
@@ -83,6 +100,49 @@ export function CourtMap({ course, mode = "learn", variant = "full", onPick, cur
       {dueCount > 0 ? <> · <strong className="cm-due-count">{dueCount} due</strong></> : null}
     </p>
   );
+
+  const renderLane = ({ line, status }: (typeof lanes)[number]) => {
+    const target = laneTarget(status);
+    const style = { ["--end" as string]: (line.plies / maxPlies) * 100 } as CSSProperties;
+    const current = picker && line.id === currentLineId;
+    const title = `${line.name}${line.opening ? ` (${line.opening})` : ""}: ${target === "learn" ? "learn this line" : "practise this line"}`;
+    const inner = (
+      <>
+        <span className="cm-name">{line.name}</span>
+        <span className="cm-meta">
+          <span className="cm-status" data-status={status}>{STATUS_LABEL[status]}</span>
+          <span>{movesOf(line.plies)}</span>
+          {line.kind === "alternative" ? <span>Alternative</span> : null}
+        </span>
+        <span className="cm-track" aria-hidden="true">
+          <span className="cm-run" />
+        </span>
+        <span className="sr-only">
+          {current ? ". On the board now" : ""}
+          {status === "trap"
+            ? ". A mistake to recognise; opens in Learn."
+            : status === "new"
+              ? ". Not learned yet. Starts in Learn."
+              : status === "due"
+                ? ". Learned and due for review. Starts in Practice."
+                : ". Learned. Starts in Practice."}
+        </span>
+      </>
+    );
+    return (
+      <li key={line.id} className="cm-lane" data-status={status} style={style}>
+        {onPick ? (
+          <button type="button" className="cm-link" title={title} aria-current={current ? "true" : undefined} onClick={() => onPick(line, status)}>
+            {inner}
+          </button>
+        ) : (
+          <Link to={`${base}?mode=${target}&line=${encodeURIComponent(line.id)}`} className="cm-link" title={title}>
+            {inner}
+          </Link>
+        )}
+      </li>
+    );
+  };
 
   return (
     <div
@@ -109,50 +169,25 @@ export function CourtMap({ course, mode = "learn", variant = "full", onPick, cur
           </>
         )}
       </div>
-      <ol className="cm-lanes" ref={listRef} aria-label={`Lines in ${course.title}`}>
-        {lanes.map(({ line, status }) => {
-          const target = laneTarget(status);
-          const style = { ["--end" as string]: (line.plies / maxPlies) * 100 } as CSSProperties;
-          const current = picker && line.id === currentLineId;
-          const title = `${line.name}${line.opening ? ` (${line.opening})` : ""}: ${target === "learn" ? "learn this line" : "practise this line"}`;
-          const inner = (
-            <>
-              <span className="cm-name">{line.name}</span>
-              <span className="cm-meta">
-                <span className="cm-status" data-status={status}>{STATUS_LABEL[status]}</span>
-                <span>{movesOf(line.plies)}</span>
-                {line.kind === "alternative" ? <span>Alternative</span> : null}
-              </span>
-              <span className="cm-track" aria-hidden="true">
-                <span className="cm-run" />
-              </span>
-              <span className="sr-only">
-                {current ? ". On the board now" : ""}
-                {status === "trap"
-                  ? ". A mistake to recognise; opens in Learn."
-                  : status === "new"
-                    ? ". Not learned yet. Starts in Learn."
-                    : status === "due"
-                      ? ". Learned and due for review. Starts in Practice."
-                      : ". Learned. Starts in Practice."}
-              </span>
-            </>
-          );
-          return (
-            <li key={line.id} className="cm-lane" data-status={status} style={style}>
-              {onPick ? (
-                <button type="button" className="cm-link" title={title} aria-current={current ? "true" : undefined} onClick={() => onPick(line, status)}>
-                  {inner}
-                </button>
-              ) : (
-                <Link to={`${base}?mode=${target}&line=${encodeURIComponent(line.id)}`} className="cm-link" title={title}>
-                  {inner}
-                </Link>
-              )}
-            </li>
-          );
-        })}
-      </ol>
+      <div className="cm-lanes" ref={listRef}>
+        {chapters.map((group, i) =>
+          group.name ? (
+            <details key={group.name} className="cm-chapter" open={i === openChapter}>
+              <summary>
+                <span className="cm-chapter-name">{group.name}</span>
+                <span className="cm-chapter-count">
+                  {group.lanes.filter((l) => l.status === "learned" || l.status === "due").length} of{" "}
+                  {group.lanes.filter((l) => l.status !== "trap").length}
+                  <span className="sr-only"> lines learned</span>
+                </span>
+              </summary>
+              <ol aria-label={group.name}>{group.lanes.map(renderLane)}</ol>
+            </details>
+          ) : (
+            <ol key={i} aria-label={`Lines in ${course.title}`}>{group.lanes.map(renderLane)}</ol>
+          ),
+        )}
+      </div>
       {picker ? null : (
         <p className="cm-foot">
           One lane for each line; the longer the painted lane, the more moves it runs. Tap a lane to train that line:

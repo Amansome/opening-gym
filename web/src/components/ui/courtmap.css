@@ -23,7 +23,18 @@
 .cm-swatch[data-status="new"] { box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--cm-new) 55%, transparent); }
 .cm-swatch[data-status="trap"] { box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--court-red) 75%, transparent); }
 
-.cm-lanes { list-style: none; margin: 0; padding: 0; }
+.cm-lanes ol { list-style: none; margin: 0; padding: 0; }
+
+/* chapters: a long course opens one group of lanes at a time */
+.cm-chapter + .cm-chapter { border-top: 1px solid var(--line); }
+.cm-chapter > summary { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 8px 4px; cursor: pointer; list-style: none; font-weight: 700; color: var(--ink); }
+.cm-chapter > summary::-webkit-details-marker { display: none; }
+.cm-chapter > summary::before { content: ""; flex: none; width: 8px; height: 8px; margin: 0 4px 0 2px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(-45deg); }
+.cm-chapter[open] > summary::before { transform: rotate(45deg); }
+.cm-chapter > summary:hover { color: var(--lane-fg); }
+.cm-chapter-name { flex: 1 1 auto; min-width: 0; }
+.cm-chapter-count { flex: none; font-size: 0.9rem; font-weight: 500; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+.cm-chapter > ol { padding-bottom: 10px; }
 .cm-lane + .cm-lane { border-top: 1px solid var(--line); }
 .cm-link {
   appearance: none;

@@ -33,6 +33,8 @@ export interface Line {
   plies: number;
   opening?: string;
   mate: boolean;
+  /** Optional heading that groups lines in long courses. Lines of one chapter are next to each other. */
+  chapter?: string;
 }
 
 /** Long-form SEO article shown under the trainer on the course page. Optional per course. */

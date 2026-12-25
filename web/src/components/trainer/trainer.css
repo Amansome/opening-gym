@@ -148,7 +148,7 @@
 .og-tab {
   --tab-color: var(--court-blue);
   appearance: none;
-  flex: 1 1 0;
+  flex: 1 1 auto;
   min-width: 0;
   min-height: 46px;
   margin-bottom: -2px;
@@ -171,7 +171,7 @@
 .og-tab--practice { --tab-color: var(--court-green); }
 .og-tab--drill { --tab-color: var(--court-red); }
 .og-tab--time { --tab-color: var(--court-yellow); }
-.og-tab__icon { display: grid; place-items: center; }
+.og-tab__icon { flex: none; display: grid; place-items: center; }
 .og-tab__count { font: 400 0.78rem/1 var(--font-score); letter-spacing: 0; color: var(--ink-soft); }
 .og-tab:hover:not(.is-active):not(.is-locked) { color: var(--ink); background: var(--table-2); }
 .og-tab.is-active {

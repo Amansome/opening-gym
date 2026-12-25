@@ -199,7 +199,15 @@ for (const course of courses) {
     let id = line.name.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
     if (lineIds.has(id)) fail(`${course.id}: duplicate line id "${id}"`);
     lineIds.add(id);
-    lines.push({ id, sans: labels.map((l) => l.replace(/^\d+\.(\.\.)?/, "")), name: line.name, kind: line.kind || "main", pgn: labels.join(" "), plies: labels.length, opening: deepest && `${deepest.eco} ${deepest.name}`, mate: c.isCheckmate() });
+    lines.push({ id, sans: labels.map((l) => l.replace(/^\d+\.(\.\.)?/, "")), name: line.name, kind: line.kind || "main", ...(line.chapter ? { chapter: line.chapter } : {}), pgn: labels.join(" "), plies: labels.length, opening: deepest && `${deepest.eco} ${deepest.name}`, mate: c.isCheckmate() });
+  }
+
+  // Chapters (optional) group the lines on the site: every line needs one or none does, and a chapter must not be split.
+  const chapters = lines.map((l) => l.chapter);
+  if (chapters.some(Boolean)) {
+    if (!chapters.every(nonEmpty)) fail(`${course.id}: every line needs a chapter once one line has it`);
+    const runs = chapters.filter((ch, i) => ch !== chapters[i - 1]);
+    if (new Set(runs).size !== runs.length) fail(`${course.id}: the lines of a chapter must stay next to each other`);
   }
 
   out.push({ ...course, lines, tree: tree.children });

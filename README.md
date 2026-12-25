@@ -14,7 +14,7 @@ progress lives in your browser and works offline.
 
 ## Features
 
-- **40 opening courses** (19 for White, 20 for Black, 1 traps course for both), each with an SEO-friendly article (pros, cons, variations, FAQ), plus two "Opening principles" lesson courses.
+- **40 courses, 326 lines** (19 for White, 20 for Black, 1 traps course for both), each with an SEO-friendly article (pros, cons, variations, FAQ). Two of them are "Opening principles" lessons. The biggest is the **Vienna Opening: 57 lines in 7 chapters**.
 - **Start here**: a five-step beginner path from the opening principles to one opening for each job.
 - **Coach notes** explaining the idea behind each move, fact-checked against Stockfish (see NOTE-AUDIT.md).
 - **Puzzles** mined from the courses themselves with Stockfish (`scripts/make-puzzles.js`), with a streak and "train this line" links.
@@ -72,6 +72,7 @@ install (`npm i -g playwright && playwright install chromium`).
 
 ```
 data/courses.js          the source of truth: moves, notes and articles, written by hand
+data/vienna.js           the Vienna course (57 lines), included by courses.js
 data/courses-*.js        more courses (lessons, extra openings), loaded by the validator after courses.js
 data/*.tsv               Lichess chess-openings (CC0): names and ECO codes for every position
 scripts/validate.js      checks every course, writes dist/courses.json and web/src/data/courses.json
@@ -91,7 +92,8 @@ Each course is an object with `id`, `title`, `side` (`white`, `black` or `both`)
 ```
 
 Line kinds: `main` (the repertoire, default), `alternative` (a second option) and `warning` (a mistake to avoid,
-shown in Learn only). The validator checks that every move is legal, every note label points at a real move,
+shown in Learn only). Long courses can group lines with an optional `chapter` name; the line picker then folds each
+chapter (lines of one chapter must be next to each other). The validator checks that every move is legal, every note label points at a real move,
 the course gives one answer per position for the side it trains, and the article fields are well formed.
 
 ### Add a course

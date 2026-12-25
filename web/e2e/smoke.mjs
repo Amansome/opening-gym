@@ -65,6 +65,21 @@ for (const id of ["vienna-gambit", "caro-kann", "opening-traps", "stafford-gambi
   catch (e) { results.push(`FAIL learn ${id}: ${e.message.split("\n")[0]}`); await page.screenshot({ path: `${OUT}/${id}-fail.png` }); }
 }
 
+// chapters: a long course folds its lines, and a line from a closed chapter can be opened and started
+try {
+  const course = courses.find((c) => c.id === "vienna-gambit");
+  const names = [...new Set(course.lines.map((l) => l.chapter))];
+  await page.goto(`${BASE}/opening/${course.id}`, { waitUntil: "networkidle" });
+  const chapters = page.locator(".cm--picker .cm-chapter");
+  const last = chapters.nth(names.length - 1);
+  await last.locator("summary").click();
+  await last.locator(".cm-link").first().click();
+  const want = course.lines.find((l) => l.chapter === names.at(-1)).name;
+  await page.locator('.cm--picker .cm-chapter[open] [aria-current="true"]').filter({ hasText: want }).waitFor({ timeout: 10000 });
+  const count = await chapters.count(), open = await page.locator(".cm--picker .cm-chapter[open]").count();
+  results.push(count === names.length && open === 1 ? `PASS chapters: ${count} chapters, started "${want}"` : `FAIL chapters (count=${count}, open=${open})`);
+} catch (e) { results.push(`FAIL chapters: ${e.message.split("\n")[0]}`); }
+
 // persistence
 await page.goto(`${BASE}/progress`, { waitUntil: "networkidle" });
 await page.reload({ waitUntil: "networkidle" });
